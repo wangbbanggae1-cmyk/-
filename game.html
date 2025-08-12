@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>번개 피하기 게임 - 3D 네온 효과 & 리스타트</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
+  body {
+    margin: 0; 
+    background: linear-gradient(to top, #0a2540 0%, #5aa3e0 100%);
+    overflow: hidden;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh;
+    user-select: none;
+    font-family: 'Orbitron', sans-serif;
+  }
+  #game {
+    position: relative;
+    width: 400px; height: 600px;
+    background: linear-gradient(to top, #1c3b70 0%, #87ceeb 100%);
+    border: 3px solid #222;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 25px 5px rgba(255 255 255 / 0.3);
+  }
+
+  /* 구름 효과 */
+  #game::before {
+    content: '';
+    position: absolute;
+    top: 30px;
+    left: -100px;
+    width: 600px; height: 150px;
+    background: radial-gradient(circle at 20% 50%, #fff9, transparent 80%);
+    filter: blur(20px);
+    animation: cloudMove 40s linear infinite;
+    z-index: 1;
+  }
+  #game::after {
+    content: '';
+    position: absolute;
+    top: 80px;
+    left: -150px;
+    width: 700px; height: 100px;
+    background: radial-gradient(circle at 80% 50%, #fff7, transparent 70%);
+    filter: blur(25px);
+    animation: cloudMove 60s linear infinite reverse;
+    z-index: 1;
+  }
+  @keyframes cloudMove {
+    0% { left: -150px; }
+    100% { left: 500px; }
+  }
+
+  #player {
+    position: absolute;
+    bottom: 20px;
+    left: 180px;
+    width: 28px;   /* 줄인 크기 */
+    height: 56px;
+    cursor: default;
+    z-index: 10;
+  }
+  #player .head {
+    width: 28px; height: 28px;
+    background: black;
+    border-radius: 50%;
+    margin: 0 auto;
+    box-shadow: 0 0 6px 1px #222 inset;
+  }
+  #player .body {
+    width: 8px; height: 30px;
+    background: black;
+    margin: 0 auto;
+    position: relative;
+    top: -7px;
+    border-radius: 4px;
+    box-shadow: 0 0 6px 1px #222 inset;
+  }
+  #player .arm-left, #player .arm-right {
+    position: absolute;
+    top: 11px;
+    width: 14px; height: 4px;
+    background: black;
+    border-radius: 2px;
+    box-shadow: 0 0 4px #222 inset;
+  }
+  #player .arm-left {
+    left: -14px;
+    transform: rotate(15deg);
+  }
+  #player .arm-right {
+    right: -14px;
+    transform: rotate(-15deg);
+  }
+  #player .leg-left, #player .leg-right {
+    position: absolute;
+    bottom: 0;
+    width: 8px; height: 20px;
+    background: black;
+    border-radius: 4px;
+    box-shadow: 0 0 5px #222 inset;
+  }
+  #player .leg-left {
+    left: 1px;
+    transform: rotate(10deg);
+  }
+  #player .leg-right {
+    right: 1px;
+    transform: rotate(-10deg);
+  }
+
+  /* 3D 네온 번개 */
+  .lightning {
+    position: absolute;
+    top: -60px;
+    width: 24px;
+    height: 70px;
+    background: linear-gradient(135deg, #ffff00, #ffea00, #ffff00);
+    clip-path: polygon(
+      0 0, 50% 15%, 40% 25%, 60% 30%, 30% 55%, 50% 45%, 20% 70%, 40% 70%, 0 100%
+    );
+    filter: drop-shadow(0 0 10px #fffa72)
+            drop-shadow(0 0 15px #fff500)
+            drop-shadow(0 0 20px #ffd700);
+    transform-style: preserve-3d;
+    animation: neonFlash 1.2s infinite alternate;
+    z-index: 5;
+  }
+  @keyframes neonFlash {
+    0% {
+      filter: drop-shadow(0 0 10px #fffa72)
+              drop-shadow(0 0 15px #fff500)
+              drop-shadow(0 0 20px #ffd700);
+      opacity: 1;
+      transform: perspective(500px) rotateY(0deg);
+    }
+    50% {
+      filter: drop-shadow(0 0 18px #ffff33)
+              drop-shadow(0 0 25px #ffff00)
+              drop-shadow(0 0 30px #fff700);
+      opacity: 0.85;
+      transform: perspective(500px) rotateY(15deg);
+    }
+    100% {
+      filter: drop-shadow(0 0 25px #ffff66)
+              drop-shadow(0 0 35px #ffff00)
+              drop-shadow(0 0 40px #fff900);
+      opacity: 1;
+      transform: perspective(500px) rotateY(0deg);
+    }
+  }
+
+  #score {
+    position: absolute;
+    top: 10px; left: 10px;
+    color: #fff;
+    font-size: 22px;
+    text-shadow: 2px 2px 5px #000;
+    user-select: none;
+    z-index: 20;
+  }
+
+  /* 재시작 버튼 */
+  #restartBtn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #ffea00;
+    color: #222;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    padding: 16px 32px;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 0 15px #fff500;
+    display: none;
+    z-index: 30;
+    user-select: none;
+  }
+  #restartBtn:hover {
+    background: #fff700;
+    box-shadow: 0 0 25px #ffff33;
+  }
+</style>
+</head>
+<body>
+  <div id="game" tabindex="0">
+    <div id="player">
+      <div class="head"></div>
+      <div class="body"></div>
+      <div class="arm-left"></div>
+      <div class="arm-right"></div>
+      <div class="leg-left"></div>
+      <div class="leg-right"></div>
+    </div>
+    <div id="score">점수: 0</div>
+    <button id="restartBtn">다시 시작</button>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const player = document.getElementById('player');
+    const scoreDisplay = document.getElementById('score');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const gameWidth = game.clientWidth;
+    const playerWidth = player.clientWidth;
+
+    let playerX = 180;
+    const playerSpeed = 30;
+
+    let lightningArray = [];
+    let gameOver = false;
+    let score = 0;
+
+    function resetGame() {
+      lightningArray.forEach(l => l.remove());
+      lightningArray = [];
+      score = 0;
+      scoreDisplay.textContent = '점수: 0';
+      playerX = 180;
+      player.style.left = playerX + 'px';
+      gameOver = false;
+      restartBtn.style.display = 'none';
+      game.focus();
+      gameLoop();
+    }
+
+    game.addEventListener('keydown', e => {
+      if(gameOver) return;
+      if(e.key === 'ArrowLeft') {
+        playerX = Math.max(0, playerX - playerSpeed);
+      } else if(e.key === 'ArrowRight') {
+        playerX = Math.min(gameWidth - playerWidth, playerX + playerSpeed);
+      }
+      player.style.left = playerX + 'px';
+    });
+
+    function createLightning() {
+      const lightning = document.createElement('div');
+      lightning.classList.add('lightning');
+      lightning.style.left = Math.random() * (gameWidth - 24) + 'px';
+      lightning.speed = Math.random() * 3 + 2;
+      lightning.style.top = '-70px';
+      game.appendChild(lightning);
+      lightningArray.push(lightning);
+    }
+
+    let speedMultiplier = 1;
+    let speedChangeDirection = 1;
+
+    function updateSpeedMultiplier() {
+      speedMultiplier += speedChangeDirection * 0.01;
+      if(speedMultiplier > 2) speedChangeDirection = -1;
+      else if(speedMultiplier < 0.5) speedChangeDirection = 1;
+    }
+
+    function isCollision(lightning) {
+      const lRect = lightning.getBoundingClientRect();
+      const pRect = player.getBoundingClientRect();
+
+      return !(
+        lRect.bottom < pRect.top ||
+        lRect.top > pRect.bottom ||
+        lRect.right < pRect.left ||
+        lRect.left > pRect.right
+      );
+    }
+
+    function gameLoop() {
+      if(gameOver) return;
+
+      updateSpeedMultiplier();
+
+      for(let i = lightningArray.length -1; i >=0; i--) {
+        const lightning = lightningArray[i];
+        let top = parseFloat(lightning.style.top);
+        lightning.style.top = top + lightning.speed * speedMultiplier + 'px';
+
+        if(isCollision(lightning)) {
+          gameOver = true;
+          restartBtn.style.display = 'block';
+          return;
+        }
+
+        if(top > game.clientHeight) {
+          score++;
+          scoreDisplay.textContent = '점수: ' + score;
+          lightning.remove();
+          lightningArray.splice(i,1);
+        }
+      }
+
+      if(Math.random() < 0.03) {
+        createLightning();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    restartBtn.addEventListener('click', () => {
+      resetGame();
+    });
+
+    resetGame(); // 최초 시작
+  </script>
+</body>
+</html>
